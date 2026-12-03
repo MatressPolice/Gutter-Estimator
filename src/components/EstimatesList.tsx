@@ -23,6 +23,7 @@ export default function EstimatesList({
   onClose,
 }: EstimatesListProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const estimatesWithTotals = useMemo(() => {
     return estimates.map((item) => {
@@ -175,13 +176,36 @@ export default function EstimatesList({
                       <Copy className="w-3.5 h-3.5" />
                     </button>
 
-                    <button
-                      onClick={() => onDeleteEstimate(item.id)}
-                      className="p-1.5 hover:bg-red-950/60 text-[#A5ACAF] hover:text-red-400 rounded-lg transition-colors cursor-pointer"
-                      title="Delete estimate permanently"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {confirmDeleteId === item.id ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => {
+                            onDeleteEstimate(item.id);
+                            setConfirmDeleteId(null);
+                          }}
+                          className="px-2 py-1 bg-red-600 hover:bg-red-500 text-white rounded-md text-[11px] font-bold transition-colors cursor-pointer"
+                          title="Confirm permanent deletion"
+                        >
+                          Delete
+                        </button>
+                        <button
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="px-2 py-1 bg-[#002244] hover:bg-[#0A2C52] text-[#A5ACAF] hover:text-white border border-[#A5ACAF]/40 rounded-md text-[11px] font-semibold transition-colors cursor-pointer"
+                          title="Cancel deletion"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => setConfirmDeleteId(item.id)}
+                        className="p-1.5 hover:bg-red-950/60 text-[#A5ACAF] hover:text-red-400 rounded-lg transition-colors cursor-pointer"
+                        title="Delete estimate permanently"
+                        aria-label={`Delete ${item.name}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

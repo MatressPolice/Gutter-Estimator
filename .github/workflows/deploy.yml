@@ -1,21 +1,25 @@
-name: Build and Deploy to Firebase Hosting
+name: Build and Deploy to Firebase Hosting and Firestore Rules
 
 on:
   push:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build_and_deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
           cache: 'npm'
@@ -23,13 +27,25 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Typecheck and Test
+        run: npm run lint && npm test
+
       - name: Build Application with Auto-Versioning
         run: npm run build
 
-      - name: Deploy to Firebase Hosting & Firestore Rules
-        uses: FirebaseExtended/action-hosting-deploy@v0
+      - name: Deploy to Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@7c850a480ce753f4f06f010801fc5a43787740bb # v0
         with:
-          repoToken: '${{ secrets.GITHUB_TOKEN }}'
           firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_GUTTER_ESTIMATOR_PRO }}'
           channelId: live
           projectId: gutter-estimator-pro
+
+      - name: Deploy Firestore Rules
+        env:
+          FIREBASE_SA_JSON: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_GUTTER_ESTIMATOR_PRO }}'
+        run: |
+          SA_FILE="$RUNNER_TEMP/firebase-sa.json"
+          trap 'rm -f "$SA_FILE"' EXIT
+          printf '%s' "$FIREBASE_SA_JSON" > "$SA_FILE"
+          chmod 600 "$SA_FILE"
+          GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools@15.36.0 deploy --only firestore:rules --project gutter-estimator-pro --non-interactive

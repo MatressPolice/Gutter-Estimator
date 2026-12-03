@@ -82,17 +82,16 @@ const ESTIMATES_COLLECTION = 'estimates';
  */
 function sanitizeEstimatePayload(estimate: Estimate, uid: string): Record<string, unknown> {
   const payload: Record<string, unknown> = {
-    ...estimate,
-    id: String(estimate.id || '').trim(),
+    id: String(estimate.id || '').trim().slice(0, 128),
     name: String(estimate.name || 'Custom Parts Quote').slice(0, 200),
     clientName: String(estimate.clientName || '').slice(0, 200),
     quoteNumber: String(estimate.quoteNumber || '').slice(0, 100),
     date: String(estimate.date || new Date().toISOString().split('T')[0]).slice(0, 30),
-    hourlyRate: Number(estimate.hourlyRate) || 0,
-    overheadPercent: Number(estimate.overheadPercent) || 0,
-    profitPercent: Number(estimate.profitPercent) || 0,
-    parts: Array.isArray(estimate.parts) ? estimate.parts.slice(0, 200) : [],
-    shells: Array.isArray(estimate.shells) ? estimate.shells.slice(0, 200) : [],
+    hourlyRate: Math.min(5000, Math.max(0, Number(estimate.hourlyRate) || 0)),
+    overheadPercent: Math.min(500, Math.max(0, Number(estimate.overheadPercent) || 0)),
+    profitPercent: Math.min(500, Math.max(0, Number(estimate.profitPercent) || 0)),
+    parts: Array.isArray(estimate.parts) ? estimate.parts.slice(0, 100) : [],
+    shells: Array.isArray(estimate.shells) ? estimate.shells.slice(0, 100) : [],
     createdAt: String(estimate.createdAt || new Date().toISOString()).slice(0, 40),
     updatedAt: new Date().toISOString(),
     userId: uid,
